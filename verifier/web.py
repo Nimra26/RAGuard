@@ -193,17 +193,15 @@ def _health(settings: VerifierSettings) -> dict:
         claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
     else:
         claude = shutil.which("claude") is not None
-    local = False
-    if ollama:
-        from verifier.reasoner import local_model_ready
+    from verifier.reasoner import download_hint, local_model_ready, where_local
 
-        local = bool(local_model_ready(settings.ollama_url, settings.local_model))
+    local_ready = local_model_ready(settings.reasoning_url, settings.local_model)
+    local = bool(local_ready)
     return {
         "default_backend": "local" if normalize_backend(settings.backend) == "local" else "claude",
-        "local": {"ok": local, "model": settings.local_model,
-                  "help": ("Start Ollama (see README, Setup step 2)." if not ollama else
-                           f"Download the local model once: docker exec claim-verifier-ollama ollama pull "
-                           f"{settings.local_model}")},
+        "local": {"ok": local, "model": settings.local_model, "where": where_local(settings.reasoning_url),
+                  "help": (f"Could not reach Ollama at {settings.reasoning_url} (see README)." if local_ready is None
+                           else download_hint(settings.reasoning_url, settings.local_model))},
         "database": {"ok": db, "help": "Start the document database (see README, Setup step 1)."},
         "search": {"ok": ollama and model,
                    "help": ("Start Ollama (see README, Setup step 2)." if not ollama

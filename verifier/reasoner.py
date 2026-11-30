@@ -307,7 +307,26 @@ def local_model_ready(url: str, model: str) -> bool | None:
     return want in names
 
 
+def download_hint(url: str, model: str) -> str:
+    """How to get the model: on this computer's container, or (remote server) check the name against its list."""
+    from urllib.parse import urlparse
+
+    if urlparse(url).hostname in {"localhost", "127.0.0.1", "::1"}:
+        return f"Download it with: docker exec claim-verifier-ollama ollama pull {model}  (or choose Claude instead)."
+    return f"{url} does not list it: check the name against {url.rstrip('/')}/api/tags (or choose Claude instead)."
+
+
 BACKENDS = {"local": "on this computer (Ollama)", "cli": "Claude, through Claude Code", "api": "Claude, API key"}
+
+
+def where_local(url: str) -> str:
+    """Plain words for where the "local" model runs: this computer, or the named server on your own network."""
+    from urllib.parse import urlparse
+
+    host = urlparse(url).hostname or url
+    if host in {"localhost", "127.0.0.1", "::1"}:
+        return "on this computer (Ollama)"
+    return f"on your own server {host.split('.')[0]} (Ollama)"
 
 
 def normalize_backend(name: str | None) -> str | None:
@@ -318,7 +337,8 @@ def normalize_backend(name: str | None) -> str | None:
     return {"claude": "cli", "ollama": "local"}.get(name, name)
 
 
-def make_reasoner(backend: str, model: str, *, ollama_url: str = "http://localhost:11434") -> ClaudeReasoner:
+def make_reasoner(backend: str, model: str, *, ollama_url: str = "http://localhost:11434",
+                  max_parallel: int = 1) -> ClaudeReasoner:
     """backend "local": a model in the local Ollama, nothing leaves the machine. "cli": the local Claude Code login
     (no API key). "api": ANTHROPIC_API_KEY."""
     backend = normalize_backend(backend)
@@ -327,9 +347,8 @@ def make_reasoner(backend: str, model: str, *, ollama_url: str = "http://localho
         if ready is None:
             raise RuntimeError(f"Could not reach Ollama at {ollama_url}. Start it (see README, Setup step 2).")
         if not ready:
-            raise RuntimeError(f"The local model {model} is not downloaded yet. Download it with: "
-                               f"docker exec claim-verifier-ollama ollama pull {model}  (or choose Claude instead).")
-        return OllamaReasoner(model, url=ollama_url)
+            raise RuntimeError(f"The local model {model} is not downloaded yet. {download_hint(ollama_url, model)}")
+        return OllamaReasoner(model, url=ollama_url, max_parallel=max_parallel)
     if backend == "api":
         if not os.environ.get("ANTHROPIC_API_KEY"):
             raise RuntimeError("ANTHROPIC_API_KEY is not set.")

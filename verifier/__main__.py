@@ -125,15 +125,17 @@ async def _run(args, reasoner, store, input_fn, *, ask=None, say=print) -> int:
     own_reasoner = reasoner is None
     checked_with = None
     if reasoner is None:
-        from verifier.reasoner import BACKENDS, make_reasoner, normalize_backend
+        from verifier.reasoner import BACKENDS, make_reasoner, normalize_backend, where_local
 
         backend = normalize_backend(getattr(args, "backend", None) or settings.backend)
         model = settings.model_for(backend)
         try:
-            reasoner = make_reasoner(backend, model, ollama_url=settings.ollama_url)
+            reasoner = make_reasoner(backend, model, ollama_url=settings.reasoning_url,
+                                     max_parallel=settings.local_parallel)
         except RuntimeError as e:
             raise _Exit(2, str(e))
-        checked_with = f"{model}, {BACKENDS.get(backend, backend)}"
+        where = where_local(settings.reasoning_url) if backend == "local" else BACKENDS.get(backend, backend)
+        checked_with = f"{model}, {where}"
         say(f"Reasoning with {checked_with}")
 
     engine = None

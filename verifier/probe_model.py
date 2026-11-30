@@ -26,7 +26,8 @@ PASSAGE = Passage(id="old:0", doc_id="old", source="Leave Policy 2023",
 async def main() -> int:
     settings = VerifierSettings()
     try:
-        r = make_reasoner(settings.backend, settings.model_for(settings.backend), ollama_url=settings.ollama_url)
+        r = make_reasoner(settings.backend, settings.model_for(settings.backend), ollama_url=settings.reasoning_url,
+                          max_parallel=settings.local_parallel)
     except RuntimeError as e:
         print(e)
         return 2

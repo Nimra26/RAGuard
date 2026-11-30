@@ -179,8 +179,8 @@
       <h2><span class="n" style="background:var(--green)">3</span>Where the reasoning runs</h2>
       <div class="where" role="radiogroup" aria-label="Where the reasoning runs">
         <label class="opt"><input type="radio" name="backend" value="local">
-          <b>On this computer (private)</b>
-          <span class="sub">Nothing leaves this computer. Slower (minutes per check) and less accurate. Model: <span id="localModel">qwen3.5:4b</span>.</span>
+          <b id="localTitle">On this computer (private)</b>
+          <span class="sub"><span id="localSub">Nothing leaves this computer. Slower and less accurate than Claude.</span> Model: <span id="localModel">qwen3.5:4b</span>.</span>
           <span class="st" id="localSt"></span></label>
         <label class="opt"><input type="radio" name="backend" value="claude">
           <b>Claude (cloud)</b>
@@ -250,11 +250,11 @@ let docs = [];          // {name, text, date, replaces:[]}
 let runId = null, timer = null, filters = new Set();
 
 // ---------- service status (header pills, as on the Ask page) ----------
-let backendPicked = false;
+let backendPicked = false, localWhere = "this computer";
 function backend() { const r = document.querySelector('input[name="backend"]:checked'); return r ? r.value : "local"; }
 function privacyNote() {
   $("privacyNote").textContent = backend() === "local"
-    ? "Private: documents are read, searched and checked on this computer only."
+    ? `Private: documents are read and searched on this computer and checked on ${localWhere}. Nothing goes to an outside company.`
     : "Document text is sent to Claude (Anthropic). Use only documents you are allowed to share.";
 }
 document.querySelectorAll('input[name="backend"]').forEach((r) => r.onchange = () => {
@@ -269,6 +269,12 @@ async function health() {
       document.querySelector(`input[name="backend"][value="${want}"]`).checked = true; backendPicked = true; privacyNote();
     }
     $("localModel").textContent = h.local.model;
+    const remote = !h.local.where.startsWith("on this computer");
+    const server = remote ? h.local.where.replace(/^on your own server /, "").replace(/ \(Ollama\)$/, "") : "";
+    $("localTitle").textContent = remote ? `Your own server: ${server} (private)` : "On this computer (private)";
+    $("localSub").textContent = remote ? `Runs on ${server} on your private network. Nothing goes to an outside company.`
+                                       : "Nothing leaves this computer. Slower and less accurate than Claude.";
+    localWhere = remote ? `your own server (${server})` : "this computer";
     for (const [k, id] of [["local", "localSt"], ["claude", "claudeSt"]]) {
       $(id).className = "st " + (h[k].ok ? "ok" : "bad");
       $(id).textContent = h[k].ok ? "Ready" : "Not ready: " + h[k].help;

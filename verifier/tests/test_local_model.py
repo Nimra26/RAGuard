@@ -77,3 +77,20 @@ def test_cli_backend_flag_picks_local_and_says_when_model_is_missing(tmp_path, c
     code = main(["run", str(make_folder(tmp_path)), "--backend", "local"], store=make_store())
     out = capsys.readouterr().out
     assert code == 2 and "not downloaded yet" in out and "choose Claude" in out
+
+
+def test_local_url_defaults_to_ollama_url(monkeypatch):
+    monkeypatch.delenv("VERIFIER_LOCAL_URL", raising=False)
+    monkeypatch.setenv("VERIFIER_OLLAMA_URL", "http://localhost:11434")
+    assert VerifierSettings().reasoning_url == "http://localhost:11434"
+
+
+def test_local_url_sends_reasoning_to_a_remote_ollama(tmp_path, capsys, monkeypatch):
+    """Search stays on the laptop's Ollama; reasoning goes to VERIFIER_LOCAL_URL (e.g. the Spark)."""
+    monkeypatch.setenv("VERIFIER_OLLAMA_URL", "http://localhost:11434")
+    monkeypatch.setenv("VERIFIER_LOCAL_URL", "http://100.101.247.25:11434")
+    seen = []
+    monkeypatch.setattr(r, "local_model_ready", lambda url, model: seen.append(url) or False)
+    code = main(["run", str(make_folder(tmp_path)), "--backend", "local"], store=make_store())
+    assert code == 2 and seen == ["http://100.101.247.25:11434"]
+    assert "docker exec" not in capsys.readouterr().out  # remote server: no local download hint

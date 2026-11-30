@@ -113,7 +113,19 @@ judging evidence, writing the answer) use a language model, and you choose which
 | Time for 5 short documents | minutes (no graphics card: each call is slow) | about 1 minute |
 | Accuracy | lower: a small model misses more | higher |
 
-Download the local model once (3.4 GB):
+**Using your own server instead of this laptop.** If your organisation runs Ollama on a GPU server (reachable
+privately, e.g. over Tailscale), the reasoning can run there: faster and with a much bigger model, and still no
+outside company sees the documents. Put this in a file `verifier.env` in the project folder (it is not committed):
+
+```bash
+VERIFIER_LOCAL_URL=http://<your-server>:11434
+VERIFIER_LOCAL_MODEL=qwen3.8:27b        # a model that server lists at /api/tags
+VERIFIER_LOCAL_PARALLEL=3
+```
+
+Search still runs on this laptop; the page and reports then say "on your own server <name>".
+
+Or download the local model to this laptop once (3.4 GB):
 
 ```bash
 docker exec claim-verifier-ollama ollama pull qwen3.5:4b
@@ -359,6 +371,8 @@ All optional, set as environment variables:
 |---|---|---|
 | `VERIFIER_BACKEND` | `local` | `local`: a model in Ollama on this computer, nothing leaves it. `cli` (or `claude`): Claude through the Claude Code login (no key). `api`: the Anthropic API, needs `ANTHROPIC_API_KEY`. The page and `--backend` override it per check. |
 | `VERIFIER_LOCAL_MODEL` | `qwen3.5:4b` | The Ollama model for `local` (the same one Ask the Workspace answers with). |
+| `VERIFIER_LOCAL_URL` | *(empty: same as `VERIFIER_OLLAMA_URL`)* | Where the `local` reasoning model runs. Point it at a remote Ollama, e.g. your own GPU server over Tailscale (`http://<server>:11434`, with a model it lists, like `VERIFIER_LOCAL_MODEL=qwen3.8:27b`); search keeps using `VERIFIER_OLLAMA_URL`. That traffic stays inside the Tailscale network but does leave this computer. |
+| `VERIFIER_LOCAL_PARALLEL` | `1` | Reasoning calls sent at once to the `local` model. Keep 1 on a laptop; 2–4 on a GPU server. |
 | `VERIFIER_MODEL` | `claude-sonnet-5-5` | Which Claude model reasons. |
 | `VERIFIER_DATABASE_URL` | `postgresql+asyncpg://postgres:postgres@localhost:55432/postgres` | Document database. |
 | `VERIFIER_OLLAMA_URL` | `http://localhost:11434` | Search model server. |
@@ -393,6 +407,11 @@ contradiction, a claim confirmed by two documents, single-source claims, and an 
 newer policy. `no-answer` asks something none of the documents cover.
 
 Last live result (27 Nov 2026, claude-sonnet-5-5 via Claude Code): both test sets pass with no mismatches.
+
+On a private GPU server (30 Nov 2026, qwen3.8:27b in Ollama over Tailscale, `VERIFIER_LOCAL_PARALLEL=3`): `no-answer`
+passes; `leave-policy` has one mismatch in 11 claims (the FAQ's "Leave requests go to the line manager" was
+extracted with an added "for approval", then judged not stated → `no_evidence` instead of `verified`). About 2 minutes
+per run. The answer was correct.
 
 ## Troubleshooting
 
