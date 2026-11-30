@@ -200,29 +200,43 @@ uv run python -m verifier.web
 ```
 
 This opens **http://127.0.0.1:8765** (only this computer can reach it; `--port 9000` to change the port,
-`--no-browser` to not open a tab). Stop it with Ctrl+C.
+`--no-browser` to not open a tab). Stop it with Ctrl+C. It works like Ask the Workspace: **add your documents once,
+then ask as many questions as you like.** The header has three pages: **Ask**, **Documents** and **Past checks**.
 
-1. **Check the three dots at the top**: Database, Search model, and the reasoning model you picked in step 4. Green means ready; hover a red one to see
-   what to start.
+**Documents page (once per document)**
+
+1. Drop files on the box or click *choose files* (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, Markdown, CSV or
+   plain text; up to 25 MB each, see [File types](#file-types)). Each file shows *Reading… → Making it searchable… →
+   Ready*; a file that can't be read shows *Problem* and says why.
+2. In the table, set each document's **date issued** (filled in when the file name or first lines contain a date like
+   `2025-03-01`) and what it **replaces**. Changes are saved straight away.
+3. Adding a file with the same name replaces the old copy (its date and replaces are kept). **Remove** takes a document
+   out of the library.
+
+No documents at hand? *Add the five leave-policy example documents* (on an empty library).
+
+The library is kept on this computer in `~/.claim-verifier/library/` (set `VERIFIER_LIBRARY_DIR` to move it): the
+original files, their text, and `library.yaml` (titles, dates, replaces). Each document is indexed once; it is
+indexed again only if its text or title changes.
+
+**Ask page (every question)**
+
+1. **Check the dots at the top**: Database, Search model, and the reasoning model you picked. Green means ready; hover
+   a red one to see what to start.
 2. **Type your question.**
-3. **Add documents**: drop files on the box or click *choose files* (PDF, Word, Excel, PowerPoint, OpenDocument, RTF,
-   Markdown, CSV or plain text; up to 25 MB each — see [File types](#file-types)). For each one you can set the
-   **date** it was issued (filled in automatically when the file name or first lines contain a date like
-   `2025-03-01`) and tick which other documents it **replaces**. Remove one with ×.
-4. **Choose where the reasoning runs**: *On this computer (private)* or *Claude (cloud)*. The page remembers your
-   choice; each report says which model checked it.
-   No documents at hand? Click **Try the example** to load the five Riverbend test documents.
-4. Click **Run check**. The steps show *Reading documents → Checking claims → Your decision → Report*
-   (about a minute for a few short documents).
-5. If it needs a decision, a blue box asks the question with one button per choice. The check waits until you click
-   one (or **Stop the check**).
-6. **Read the report**: the answer on top (with its caveat in yellow, or *Not enough evidence to answer*), the
-   claims with coloured labels — click a label at the top to show only those — each claim's reason and
-   **Evidence** (click to open), the contradictions side by side, and what you settled.
-   **Download report (.md)** and **Download data (.json)** save it; **Change and run again** keeps your documents.
+3. **Documents to check**: all ready documents are ticked; untick any to leave them out (*All* / *None*). Only the
+   ticked documents are compared with each other.
+4. **Where the reasoning runs**: your own server or this computer (private), or Claude (cloud). Remembered.
+5. **Run check**. If it needs a decision, a yellow box asks the question with one button per choice; the check waits
+   (or **Stop the check**).
+6. **Read the report**: the answer (with its caveat, or *Not enough evidence*), the claims with coloured labels (click
+   a label to filter), each claim's reason and **Evidence**, the contradictions side by side, and what you settled.
+   **Download report (.md / .json)**, or **Ask another question**.
 
-One check runs at a time. Each check is saved in `~/.claim-verifier/runs/<date-time-id>/` (its documents,
-`manifest.yaml`, `report.md`, `report.json`); set `VERIFIER_RUNS_DIR` to save elsewhere. That folder can also be
+**Past checks page**: every finished check, newest first; click one to open its report again.
+
+One check runs at a time. Each check is saved in `~/.claim-verifier/runs/<date-time-id>/` (the chosen documents'
+text, `manifest.yaml`, `report.md`, `report.json`); set `VERIFIER_RUNS_DIR` to save elsewhere. That folder can also be
 re-run from the terminal: `uv run python -m verifier run ~/.claim-verifier/runs/<id>`.
 
 ## Using it from the terminal, step by step
@@ -482,6 +496,7 @@ verifier/            the Claim Verifier
   search.py          evidence search over the indexed documents
   store.py           database setup and indexing
   manifest.py        reads manifest.yaml and the documents
+  library.py         the document library: added once, read once, indexed once
   documents.py       turns PDF / Word / Excel / PowerPoint / text files into text
   report.py          writes report.md / report.json
   acceptance.py      compares a report with an answer key

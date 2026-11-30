@@ -40,7 +40,7 @@ def load_manifest(folder: Path) -> tuple[Manifest, dict[str, str]]:
         docs.append(DocumentInfo(
             id=path.stem,
             file=name,
-            title=_title(text, path.stem),
+            title=str(entry.get("title") or _title(text, path.stem)),
             date=d,
             date_source="manifest" if d else None,
             replaces=[Path(r).stem for r in entry.get("replaces", [])],

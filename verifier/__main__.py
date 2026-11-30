@@ -155,7 +155,7 @@ async def _run(args, reasoner, store, input_fn, *, ask=None, say=print) -> int:
         titles = {d.id: d.title for d in manifest.documents}
         say(f"Indexing {len(texts)} documents...")
         try:
-            await index_documents(store, texts, titles)
+            await index_documents(store, texts, titles, engine=engine)
         except Exception as e:
             if _is_ollama_error(e):
                 raise _Exit(3, OLLAMA_DOWN)

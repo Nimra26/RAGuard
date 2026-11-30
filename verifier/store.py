@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
 from sqlalchemy import text
@@ -35,6 +36,15 @@ _SCHEMA_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS ix_rag_chunks_doc_id ON rag_chunks (doc_id)",
     "CREATE INDEX IF NOT EXISTS ix_rag_chunks_embedding ON rag_chunks USING hnsw (embedding vector_cosine_ops)",
     "CREATE INDEX IF NOT EXISTS ix_rag_chunks_tsv ON rag_chunks USING gin (tsv)",
+    # Which text each document was indexed from, so an unchanged document is not embedded again.
+    """
+    CREATE TABLE IF NOT EXISTS verifier_indexed (
+        doc_id text PRIMARY KEY,
+        sha256 text NOT NULL,
+        source text NOT NULL,
+        indexed_at timestamptz NOT NULL DEFAULT now()
+    )
+    """,
 ]
 
 
@@ -90,7 +100,44 @@ def build_store(
                  embedding_provider=embedding_provider)
 
 
-async def index_documents(store: Store, texts: dict[str, str], titles: dict[str, str]) -> None:
+def text_sha(body: str, source: str) -> str:
+    return hashlib.sha256((source + "\x00" + body).encode("utf-8")).hexdigest()
+
+
+async def index_documents(store: Store, texts: dict[str, str], titles: dict[str, str], *,
+                          engine: AsyncEngine | None = None) -> int:
+    """Index each document; with `engine`, one already indexed from the same text and title is skipped.
+    Returns how many were (re)indexed."""
+    done = {}
+    if engine is not None:
+        async with engine.connect() as conn:
+            rows = await conn.execute(text("SELECT doc_id, sha256 FROM verifier_indexed WHERE doc_id = ANY(:ids)"),
+                                      {"ids": list(texts)})
+            done = dict(rows.all())
+    count = 0
     for doc_id, body in texts.items():
+        sha = text_sha(body, titles[doc_id])
+        if done.get(doc_id) == sha:
+            continue
         await store.vector_store.delete_by_doc_id(doc_id=doc_id)
         await store.ingestion.ingest_text(text=body, source=titles[doc_id], doc_id=doc_id)
+        count += 1
+        if engine is not None:
+            async with engine.begin() as conn:
+                await conn.execute(text(
+                    "INSERT INTO verifier_indexed (doc_id, sha256, source) VALUES (:d, :s, :t) "
+                    "ON CONFLICT (doc_id) DO UPDATE SET sha256 = :s, source = :t, indexed_at = now()"),
+                    {"d": doc_id, "s": sha, "t": titles[doc_id]})
+    return count
+
+
+async def forget_document(store: Store, doc_id: str, *, engine: AsyncEngine | None = None) -> None:
+    await store.vector_store.delete_by_doc_id(doc_id=doc_id)
+    if engine is not None:
+        async with engine.begin() as conn:
+            await conn.execute(text("DELETE FROM verifier_indexed WHERE doc_id = :d"), {"d": doc_id})
+
+
+async def passage_count(engine: AsyncEngine, doc_id: str) -> int:
+    async with engine.connect() as conn:
+        return (await conn.execute(text("SELECT count(*) FROM rag_chunks WHERE doc_id = :d"), {"d": doc_id})).scalar()

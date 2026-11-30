@@ -40,7 +40,9 @@ from pydantic import BaseModel
 
 from verifier.__main__ import _Exit, _is_connection_error, _run
 from verifier.config import VerifierSettings
-from verifier.documents import MAX_BYTES, SUPPORTED
+from verifier.documents import MAX_BYTES, SUPPORTED, DocumentError
+from verifier.library import Library
+from verifier.store import build_store, ensure_schema, forget_document, index_documents, passage_count
 from verifier.models import Report
 from verifier.reasoner import normalize_backend
 from verifier.report import report_view
@@ -66,12 +68,27 @@ class DocIn(BaseModel):
 
 class RunIn(BaseModel):
     question: str
-    documents: list[DocIn]
+    documents: list[DocIn] = []  # a one-off check: the files themselves
+    doc_ids: list[str] | None = None  # a library check: these library documents ([] or None with no documents: all)
     backend: str | None = None  # "local" (Ollama on this computer) or "claude"; None: VERIFIER_BACKEND
 
 
 class AnswerIn(BaseModel):
     choice: str
+
+
+class LibraryIn(BaseModel):
+    name: str
+    text: str | None = None
+    data: str | None = None
+    date: str | None = None
+    replaces: list[str] | None = None
+
+
+class LibraryEdit(BaseModel):
+    title: str | None = None
+    date: str | None = None
+    replaces: list[str] | None = None
 
 
 class _Cancelled(Exception):
@@ -109,7 +126,7 @@ def _validate(body: RunIn) -> None:
     if not body.question.strip():
         bad("Type a question first.")
     if not body.documents:
-        bad("Add at least one document.")
+        return  # a library check: checked against the library in start()
     if len(body.documents) > MAX_DOCS:
         bad(f"At most {MAX_DOCS} documents per check.")
     names = [d.name for d in body.documents]
@@ -216,6 +233,7 @@ def create_app(*, reasoner_factory=None, store_factory=None) -> FastAPI:
     app = FastAPI(title="Claim Verifier", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     runs: dict[str, RunState] = {}
+    library = Library()
     lock = threading.Lock()
 
     def worker(state: RunState) -> None:
@@ -286,7 +304,24 @@ def create_app(*, reasoner_factory=None, store_factory=None) -> FastAPI:
                 raise HTTPException(status_code=409, detail="Another check is still running. Wait for it or stop it.")
             run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
             state = RunState(id=run_id, folder=_runs_dir() / run_id, backend=body.backend)
-            _write_folder(body, state.folder)
+            if body.documents:
+                _write_folder(body, state.folder)
+            else:
+                docs = library.list()
+                wanted = set(body.doc_ids or [d["id"] for d in docs])
+                unknown = wanted - {d["id"] for d in docs}
+                if unknown:
+                    raise HTTPException(status_code=422, detail="Some chosen documents are no longer in the library.")
+                chosen = [d for d in docs if d["id"] in wanted]
+                if not chosen:
+                    raise HTTPException(status_code=422, detail="Add at least one document to the library first (Documents page).")
+                waiting = [d["title"] for d in chosen if d.get("status") != "ready"]
+                if waiting:
+                    raise HTTPException(status_code=409, detail="Still being read or indexed, or could not be read: "
+                                        + ", ".join(waiting) + ". Wait for them, or untick them.")
+                if len(chosen) > MAX_DOCS:
+                    raise HTTPException(status_code=422, detail=f"At most {MAX_DOCS} documents per check.")
+                library.write_run_folder(body.question, [d["id"] for d in chosen], state.folder)
             runs[run_id] = state
         threading.Thread(target=worker, args=(state,), daemon=True, name=f"check-{run_id}").start()
         return state.public()
@@ -294,8 +329,168 @@ def create_app(*, reasoner_factory=None, store_factory=None) -> FastAPI:
     def _get(run_id: str) -> RunState:
         state = runs.get(run_id)
         if state is None:
+            state = _past(run_id)  # a check from before the page was restarted
+        if state is None:
             raise HTTPException(status_code=404, detail="No such check.")
         return state
+
+    def _past(run_id: str) -> RunState | None:
+        if not re.fullmatch(r"[0-9A-Za-z-]{1,64}", run_id):
+            return None
+        folder = _runs_dir() / run_id
+        try:
+            report = Report.model_validate_json((folder / "report.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        state = RunState(id=run_id, folder=folder, status="done" if report.completed else "failed")
+        state.view = report_view(report)
+        state.reasoning = report.checked_with
+        return state
+
+    @app.get("/api/runs")
+    def past_runs():
+        """Finished checks, newest first: what was asked, when, and how it came out."""
+        out = []
+        root = _runs_dir()
+        for folder in sorted(root.glob("*/report.json"), reverse=True)[:100] if root.is_dir() else []:
+            try:
+                report = Report.model_validate_json(folder.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            run_id = folder.parent.name
+            out.append({"id": run_id, "question": report.question, "status": report.answer.status,
+                        "caveat": bool(report.answer.caveat), "documents": len(report.documents),
+                        "when": dt.datetime.fromtimestamp(folder.stat().st_mtime).isoformat(timespec="minutes")})
+        return out
+
+    # ---- the library -----------------------------------------------------------------------------------------
+    jobs: queue.Queue = queue.Queue()
+
+    def indexer() -> None:
+        """One document at a time: read it, then make it searchable. Runs for the life of the page."""
+        while True:
+            doc_id = jobs.get()
+            try:
+                library.set_status(doc_id, "reading")
+                try:
+                    text = library.read(doc_id)
+                except DocumentError as e:
+                    library.set_status(doc_id, "error", str(e).split(": ", 1)[-1])
+                    continue
+                library.set_status(doc_id, "indexing")
+                entry = library.get(doc_id)
+                passages = asyncio.run(_index_one(doc_id, text, entry["title"]))
+                library.set_status(doc_id, "ready", passages=passages)
+            except KeyError:
+                pass  # removed while waiting
+            except Exception as e:  # noqa: BLE001 - shown on the document's row
+                msg = ("Could not reach the database or the search model. Start them, then add the file again."
+                       if _is_connection_error(e) else f"Could not index it: {type(e).__name__}")
+                try:
+                    library.set_status(doc_id, "error", msg)
+                except KeyError:
+                    pass
+
+    async def _with_store(fn):
+        settings = VerifierSettings()
+        if store_factory:
+            return await fn(store_factory(), None)
+        from sqlalchemy.ext.asyncio import create_async_engine
+        from src.infrastructure.vector_db.pgvector_store import PgVectorStore
+
+        engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+        store = build_store(settings, vector_store=PgVectorStore(database_url=settings.database_url, engine=engine))
+        try:
+            await ensure_schema(engine)
+            return await fn(store, engine)
+        finally:
+            from verifier.__main__ import _close_embeddings
+
+            await _close_embeddings(store)
+            await engine.dispose()
+
+    async def _index_one(doc_id: str, text: str, title: str) -> int | None:
+        async def go(store, engine):
+            await index_documents(store, {doc_id: text}, {doc_id: title}, engine=engine)
+            return await passage_count(engine, doc_id) if engine is not None else None
+        return await _with_store(go)
+
+    threading.Thread(target=indexer, daemon=True, name="library-indexer").start()
+    for d in library.list():  # finish anything the last page left half done
+        if d.get("status") in ("reading", "indexing"):
+            jobs.put(d["id"])
+
+    @app.get("/api/library")
+    def library_list():
+        return library.list()
+
+    @app.post("/api/library")
+    def library_add(body: LibraryIn):
+        def bad(msg: str):
+            raise HTTPException(status_code=422, detail=msg)
+
+        if not SAFE_NAME.match(body.name):
+            bad(f"“{body.name}”: this file can't be added. Use PDF, Word, Excel, PowerPoint, OpenDocument, RTF, "
+                "Markdown, CSV or plain text, with a plain file name.")
+        raw = _content(DocIn(name=body.name, text=body.text, data=body.data))
+        if raw is None:
+            bad(f"“{body.name}” could not be uploaded. Add it again.")
+        if not raw.strip():
+            bad(f"“{body.name}” is empty.")
+        if len(raw) > MAX_DOC_BYTES:
+            bad(f"“{body.name}” is too large (limit {MAX_DOC_BYTES // 1048576} MB).")
+        if body.date:
+            try:
+                dt.date.fromisoformat(body.date)
+            except ValueError:
+                bad("The date must look like 2025-03-01.")
+        entry = library.add(body.name, raw, date=body.date, replaces=body.replaces)
+        jobs.put(entry["id"])
+        return entry
+
+    @app.patch("/api/library/{doc_id}")
+    def library_edit(doc_id: str, body: LibraryEdit):
+        if library.get(doc_id) is None:
+            raise HTTPException(status_code=404, detail="No such document.")
+        if body.date:
+            try:
+                dt.date.fromisoformat(body.date)
+            except ValueError:
+                raise HTTPException(status_code=422, detail="The date must look like 2025-03-01.")
+        ids = {d["id"] for d in library.list()}
+        if body.replaces and any(r not in ids for r in body.replaces):
+            raise HTTPException(status_code=422, detail="It can only replace documents in the library.")
+        return library.edit(doc_id, title=body.title, date=body.date, replaces=body.replaces)
+
+    @app.delete("/api/library/{doc_id}")
+    def library_remove(doc_id: str):
+        if library.get(doc_id) is None:
+            raise HTTPException(status_code=404, detail="No such document.")
+        library.remove(doc_id)
+
+        async def go(store, engine):
+            await forget_document(store, doc_id, engine=engine)
+        try:
+            asyncio.run(_with_store(go))
+        except Exception:  # noqa: BLE001 - the file is gone from the library either way; its passages are unused
+            pass
+        return {"ok": True}
+
+    @app.post("/api/library/example")
+    def library_example():
+        """The five leave-policy example documents, with their dates and what they replace."""
+        manifest = yaml.safe_load((EXAMPLE / "manifest.yaml").read_text(encoding="utf-8"))
+        added = {}
+        for d in manifest["documents"]:
+            entry = library.add(d["file"], (EXAMPLE / d["file"]).read_bytes(),
+                                date=str(d["date"]) if d.get("date") else None)
+            added[d["file"]] = entry["id"]
+        for d in manifest["documents"]:
+            if d.get("replaces"):
+                library.edit(added[d["file"]], replaces=[added[r] for r in d["replaces"]])
+        for doc_id in added.values():
+            jobs.put(doc_id)
+        return {"question": manifest["question"], "ids": list(added.values())}
 
     @app.get("/api/runs/{run_id}")
     def status(run_id: str):

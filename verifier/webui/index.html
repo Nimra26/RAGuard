@@ -142,6 +142,37 @@
   .side b { display: block; font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
   ul.plain { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
 
+
+  /* Documents (library) and past checks, as on the app's Documents page */
+  .view-wide { padding: 22px 24px; max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
+  .pick { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+  .pick label { display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; align-items: start; font-size: 13px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; background: #FBFCFE; cursor: pointer; }
+  .pick label input { margin: 3px 0 0; accent-color: var(--blue); }
+  .pick label .sub { grid-column: 2; color: var(--muted); font-size: 11.5px; }
+  .pick label.off { opacity: .6; cursor: default; }
+  .picktools { display: flex; gap: 10px; font-size: 12.5px; margin: 0 0 8px; align-items: center; flex-wrap: wrap; }
+  .picktools button { border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font: 500 12.5px var(--body); }
+  table.lib { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.lib th { text-align: left; font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  table.lib td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.lib td .t { font-weight: 600; color: var(--ink); }
+  table.lib td .f { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  table.lib input[type=date] { width: 150px; padding: 5px 8px; }
+  table.lib details summary { cursor: pointer; color: var(--blue); font-size: 12.5px; }
+  table.lib details label { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+  .st-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .st-chip.ready { background: var(--green-50); color: var(--green-700); }
+  .st-chip.reading, .st-chip.indexing { background: var(--blue-50); color: var(--blue-600); }
+  .st-chip.error { background: var(--error-50); color: var(--error-700); }
+  .st-chip .spin { width: 11px; height: 11px; border: 2px solid var(--blue-100); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+  .errline { color: var(--error-700); font-size: 12px; margin-top: 4px; max-width: 40ch; }
+  .runs { display: grid; gap: 8px; }
+  .runitem { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; background: #FBFCFE; cursor: pointer; }
+  .runitem:hover { border-color: var(--blue); }
+  .runitem .qq { font-weight: 600; color: var(--ink); }
+  .runitem .when { color: var(--muted); font-size: 12px; }
+  .empty { text-align: center; color: var(--muted); padding: 18px 8px; }
+  @media (max-width: 980px) { .view-wide { padding: 16px; } table.lib .hide-sm { display: none; } }
   @media (max-width: 980px) {
     .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; }
     aside { position: static; max-height: none; overflow: visible; }
@@ -155,25 +186,30 @@
   <div class="bar">
     <div class="brandrow">
       <span class="logo"><img src="/static/img/taleemabad-wordmark.png" alt="Taleemabad" /></span>
-      <h1><span class="product">Claim Verifier</span><span class="pagename">R&amp;D prototype</span></h1>
+      <h1><span class="product">Claim Verifier</span><span class="pagename" id="pagename">Ask</span></h1>
       <span class="spacer"></span>
       <span id="pills" style="display:flex;gap:8px;flex-wrap:wrap"></span>
     </div>
+    <nav class="appnav" aria-label="Pages">
+      <a class="hbtn" href="#ask" data-view="ask">Ask</a>
+      <a class="hbtn" href="#documents" data-view="documents">Documents</a>
+      <a class="hbtn" href="#history" data-view="history">Past checks</a>
+    </nav>
   </div>
 </header>
 
-<div class="layout">
+<!-- ============ Ask ============ -->
+<div class="layout" id="view-ask">
   <aside>
     <div class="card">
       <h2><span class="n" style="background:var(--blue)">1</span>Your question</h2>
       <textarea id="question" placeholder="e.g. How many days of annual leave does a full-time employee get?"></textarea>
     </div>
     <div class="card">
-      <h2><span class="n" style="background:var(--yellow)">2</span>Documents</h2>
-      <div class="drop" id="drop" tabindex="0">Drop <b>PDF, Word, Excel, PowerPoint</b> or text files here, or <b>choose files</b>
-        <input type="file" id="files" accept=".pdf,.docx,.doc,.rtf,.odt,.xlsx,.xls,.ods,.pptx,.ppt,.odp,.md,.txt,.csv" multiple hidden></div>
-      <div class="docs" id="docs"></div>
-      <p class="muted" style="margin:10px 0 0">Add the date each document was issued if you know it: the newer one wins when two disagree. Tick “replaces” when a document says it replaces another.</p>
+      <h2><span class="n" style="background:var(--yellow)">2</span>Documents to check</h2>
+      <div class="picktools" id="picktools"><button type="button" id="pickAll">All</button><button type="button" id="pickNone">None</button><span class="muted" id="pickCount"></span></div>
+      <div class="pick" id="pick"></div>
+      <p class="muted" style="margin:10px 0 0">From your library. <a href="#documents">Add or manage documents</a></p>
     </div>
     <div class="card">
       <h2><span class="n" style="background:var(--green)">3</span>Where the reasoning runs</h2>
@@ -196,21 +232,19 @@
   </aside>
 
   <main>
-    <!-- Before the first check -->
     <section id="welcome">
       <div class="welcome">
         <h3>Check your documents <span>before you trust the answer</span></h3>
-        <p>Give it a question and the documents on that topic. It pulls out every claim, finds the evidence, and tells you what is verified, outdated, contradicted or unsupported, and says so when there is not enough evidence.</p>
+        <p>Add your documents once on the Documents page. Then ask any factual question: it pulls out every claim, finds the evidence, and tells you what is verified, outdated, contradicted or unsupported, and says so when there is not enough evidence.</p>
         <div class="steps3">
-          <div class="step3"><div class="n">1</div><b>Ask one question</b><span>A factual one: a number, a rule, a name, a date.</span></div>
-          <div class="step3"><div class="n">2</div><b>Add the documents</b><span>With their dates, and which ones replace others.</span></div>
+          <div class="step3"><div class="n">1</div><b>Add documents once</b><span>On the Documents page, with their dates and which ones replace others.</span></div>
+          <div class="step3"><div class="n">2</div><b>Ask one question</b><span>A factual one: a number, a rule, a name, a date.</span></div>
           <div class="step3"><div class="n">3</div><b>Read the verified report</b><span>Every claim labelled, with the passage behind it.</span></div>
         </div>
-        <div class="chips"><button class="chip" id="example">Try the example: five leave-policy documents</button></div>
+        <div class="chips"><button class="chip" id="example">Try the example: add five leave-policy documents</button></div>
       </div>
     </section>
 
-    <!-- Running -->
     <section id="running" class="hidden" style="display:grid;gap:16px">
       <div class="card progress">
         <h2 id="runTitle"><span class="spin"></span>Checking your documents…</h2>
@@ -226,7 +260,6 @@
       <div class="banner err hidden" id="runErr"></div>
     </section>
 
-    <!-- Report -->
     <section id="result" class="hidden" style="display:grid;gap:16px">
       <div class="q" id="askedQ"></div>
       <div class="a" id="answer"></div>
@@ -242,12 +275,56 @@
   </main>
 </div>
 
+<!-- ============ Documents ============ -->
+<div class="view-wide hidden" id="view-documents">
+  <div class="card">
+    <h2><span class="n" style="background:var(--yellow)">1</span>Add files</h2>
+    <div class="drop" id="drop" tabindex="0">Drop <b>PDF, Word, Excel, PowerPoint</b> or text files here, or <b>choose files</b>
+      <input type="file" id="files" accept=".pdf,.docx,.doc,.rtf,.odt,.xlsx,.xls,.ods,.pptx,.ppt,.odp,.md,.txt,.csv" multiple hidden></div>
+    <div class="banner err hidden" id="addErr" style="margin-top:10px"></div>
+    <p class="muted" style="margin:10px 0 0">Each file is read and made searchable once, then kept on this computer. Adding a file with the same name replaces the old copy.</p>
+  </div>
+  <div class="card">
+    <h2 id="libTitle">Documents in your library</h2>
+    <div id="lib"></div>
+    <p class="muted" style="margin:10px 0 0">Set the date each document was issued when you know it: the newer one wins when two disagree. Use “Replaces” when a document says it replaces another.</p>
+  </div>
+</div>
+
+<!-- ============ Past checks ============ -->
+<div class="view-wide hidden" id="view-history">
+  <div class="card">
+    <h2>Past checks</h2>
+    <div class="runs" id="runs"></div>
+  </div>
+</div>
+
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-let docs = [];          // {name, text, date, replaces:[]}
-let runId = null, timer = null, filters = new Set();
+const api = async (method, url, body) => {
+  const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  let data = null; try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error(data && typeof data.detail === "string" ? data.detail : "Something went wrong. Try again.");
+  return data;
+};
+let library = [];              // documents in the library
+const unticked = new Set();    // library documents left out of the next check
+let runId = null, timer = null, libTimer = null, filters = new Set();
+
+// ---------- pages ----------
+const VIEWS = { ask: "Ask", documents: "Documents", history: "Past checks" };
+function route() {
+  const v = (location.hash || "#ask").slice(1);
+  const view = VIEWS[v] ? v : "ask";
+  for (const k of Object.keys(VIEWS)) $("view-" + k).classList.toggle("hidden", k !== view);
+  document.querySelectorAll(".appnav .hbtn").forEach((a) => a.classList.toggle("on", a.dataset.view === view));
+  $("pagename").textContent = VIEWS[view];
+  if (view === "history") loadRuns();
+  loadLibrary();
+}
+window.addEventListener("hashchange", route);
 
 // ---------- service status (header pills, as on the Ask page) ----------
 let backendPicked = false, localWhere = "this computer";
@@ -258,7 +335,7 @@ function privacyNote() {
     : "Document text is sent to Claude (Anthropic). Use only documents you are allowed to share.";
 }
 document.querySelectorAll('input[name="backend"]').forEach((r) => r.onchange = () => {
-  backendPicked = true; privacyNote(); try { localStorage.setItem("cv-backend", backend()); } catch {}
+  backendPicked = true; privacyNote(); health(); try { localStorage.setItem("cv-backend", backend()); } catch {}
 });
 async function health() {
   try {
@@ -275,11 +352,12 @@ async function health() {
     $("localSub").textContent = remote ? `Runs on ${server} on your private network. Nothing goes to an outside company.`
                                        : "Nothing leaves this computer. Slower and less accurate than Claude.";
     localWhere = remote ? `your own server (${server})` : "this computer";
+    privacyNote();
     for (const [k, id] of [["local", "localSt"], ["claude", "claudeSt"]]) {
       $(id).className = "st " + (h[k].ok ? "ok" : "bad");
       $(id).textContent = h[k].ok ? "Ready" : "Not ready: " + h[k].help;
     }
-    const names = { database: "Database", search: "Search model", local: "Local model", claude: "Claude" };
+    const names = { database: "Database", search: "Search model", local: remote ? "Server model" : "Local model", claude: "Claude" };
     const needed = ["database", "search", backend()];
     const box = $("pills"); box.replaceChildren();
     for (const k of needed) {
@@ -293,58 +371,113 @@ async function health() {
 }
 function showErr(id, msg) { $(id).textContent = msg || ""; $(id).classList.toggle("hidden", !msg); }
 
-// ---------- documents ----------
+// ---------- library ----------
 const TEXT_EXT = /\.(md|txt|csv)$/i;
 const ANY_EXT = /\.(pdf|docx|doc|rtf|odt|xlsx|xls|ods|pptx|ppt|odp|md|txt|csv)$/i;
 const MAX_MB = 25;
-function titleOf(text, name) { const m = (text || "").match(/^#\s+(.+)$/m); return m ? m[1].trim() : name.replace(ANY_EXT, ""); }
+const TYPES = { pdf: "PDF", docx: "Word", doc: "Word", rtf: "Word", odt: "Word", xlsx: "Excel", xls: "Excel", ods: "Excel", pptx: "PowerPoint", ppt: "PowerPoint", odp: "PowerPoint", md: "Text", txt: "Text", csv: "CSV" };
+const typeOf = (name) => TYPES[(name.split(".").pop() || "").toLowerCase()] || "File";
 function toBase64(file) {
   return new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => fail(r.error); r.readAsDataURL(file); });
 }
-function guessDate(name, text) { const m = (name + " " + text.slice(0, 400)).match(/\b(20\d\d|19\d\d)-(\d\d)-(\d\d)\b/); return m ? m[0] : ""; }
-function renderDocs() {
-  const box = $("docs"); box.replaceChildren();
-  docs.forEach((d, i) => {
-    const row = el("div", "doc");
-    const top = el("div", "top");
-    const info = el("div", "name", d.name); info.append(el("div", "title", titleOf(d.text, d.name)));
-    const x = el("button", "x", "×"); x.title = "Remove"; x.setAttribute("aria-label", "Remove " + d.name);
-    x.onclick = () => { const gone = d.name; docs.splice(i, 1); docs.forEach((o) => o.replaces = o.replaces.filter((r) => r !== gone)); renderDocs(); };
-    top.append(info, x);
-    const date = el("input", "date"); date.type = "date"; date.value = d.date || ""; date.title = "Date issued (optional)";
-    date.onchange = () => { d.date = date.value; };
-    row.append(top, date);
-    const others = docs.filter((o) => o !== d);
-    if (others.length) {
-      const rep = el("div", "rep"); rep.append(el("span", null, "Replaces:"));
-      others.forEach((o) => {
-        const lab = el("label"); const cb = el("input"); cb.type = "checkbox"; cb.checked = d.replaces.includes(o.name);
-        cb.onchange = () => { d.replaces = cb.checked ? [...d.replaces, o.name] : d.replaces.filter((r) => r !== o.name); };
-        lab.append(cb, document.createTextNode(o.name)); rep.append(lab);
-      });
-      row.append(rep);
-    }
-    box.append(row);
-  });
+function guessDate(name, text) { const m = (name + " " + (text || "").slice(0, 400)).match(/\b(20\d\d|19\d\d)-(\d\d)-(\d\d)\b/); return m ? m[0] : null; }
+function statusChip(d) {
+  const words = { reading: "Reading…", indexing: "Making it searchable…", ready: "Ready" + (d.passages ? ` · ${d.passages} passage${d.passages === 1 ? "" : "s"}` : ""), error: "Problem" };
+  const c = el("span", "st-chip " + d.status);
+  if (d.status === "reading" || d.status === "indexing") c.append(el("span", "spin"));
+  c.append(document.createTextNode(words[d.status] || d.status));
+  return c;
 }
-async function addFiles(list) {
-  showErr("setupErr", "");
-  const skipped = [], big = [];
-  for (const f of list) {
-    if (!ANY_EXT.test(f.name)) { skipped.push(f.name); continue; }
-    if (f.size > MAX_MB * 1048576) { big.push(f.name); continue; }
-    const isText = TEXT_EXT.test(f.name);
-    const text = isText ? await f.text() : "";
-    const data = isText ? null : await toBase64(f);
-    const fresh = { name: f.name, text, data, date: guessDate(f.name, text), replaces: [] };
-    const existing = docs.find((d) => d.name === f.name);
-    if (existing) Object.assign(existing, { text, data }); else docs.push(fresh);
+async function loadLibrary() {
+  clearTimeout(libTimer);
+  try { library = await api("GET", "/api/library"); } catch { return; }
+  renderLibrary(); renderPick(); $("example").classList.toggle("hidden", library.length > 0);
+  if (library.some((d) => d.status === "reading" || d.status === "indexing")) libTimer = setTimeout(loadLibrary, 1500);
+}
+async function patchDoc(id, body) {
+  try { await api("PATCH", "/api/library/" + encodeURIComponent(id), body); showErr("addErr", ""); }
+  catch (e) { showErr("addErr", e.message); }
+  loadLibrary();
+}
+function renderLibrary() {
+  $("libTitle").textContent = `Documents in your library (${library.length})`;
+  const box = $("lib"); box.replaceChildren();
+  if (!library.length) {
+    const e = el("div", "empty"); e.append(el("div", null, "No documents yet. Drop files above, or "));
+    const b = el("button", "chip", "add the five leave-policy example documents"); b.onclick = addExample; e.append(b);
+    box.append(e); return;
   }
+  const t = el("table", "lib");
+  t.innerHTML = '<thead><tr><th>Document</th><th class="hide-sm">Type</th><th>Date issued</th><th class="hide-sm">Replaces</th><th>Status</th><th></th></tr></thead>';
+  const tb = el("tbody");
+  const titles = Object.fromEntries(library.map((d) => [d.id, d.title]));
+  for (const d of library) {
+    const tr = el("tr");
+    const c1 = el("td"); c1.append(el("div", "t", d.title), el("div", "f", d.file));
+    const c2 = el("td", "hide-sm", typeOf(d.file));
+    const c3 = el("td"); const date = el("input"); date.type = "date"; date.value = d.date || ""; date.title = "Date issued (optional)";
+    date.onchange = () => patchDoc(d.id, { date: date.value || "" }); c3.append(date);
+    const c4 = el("td", "hide-sm");
+    const others = library.filter((o) => o.id !== d.id);
+    if (others.length) {
+      const det = el("details"); det.append(el("summary", null, d.replaces.length ? d.replaces.map((r) => titles[r] || r).join(", ") : "Nothing"));
+      others.forEach((o) => {
+        const lab = el("label"); const cb = el("input"); cb.type = "checkbox"; cb.checked = d.replaces.includes(o.id);
+        cb.onchange = () => patchDoc(d.id, { replaces: cb.checked ? [...d.replaces, o.id] : d.replaces.filter((r) => r !== o.id) });
+        lab.append(cb, document.createTextNode(o.title)); det.append(lab);
+      });
+      c4.append(det);
+    } else c4.append(el("span", "muted", "—"));
+    const c5 = el("td"); c5.append(statusChip(d)); if (d.status === "error" && d.message) c5.append(el("div", "errline", d.message));
+    const c6 = el("td"); const x = el("button", "btn", "Remove"); x.style.padding = "4px 10px";
+    x.onclick = async () => {
+      if (!confirm(`Remove “${d.title}” from the library?`)) return;
+      try { await api("DELETE", "/api/library/" + encodeURIComponent(d.id)); } catch (e) { showErr("addErr", e.message); }
+      loadLibrary();
+    };
+    c6.append(x);
+    tr.append(c1, c2, c3, c4, c5, c6); tb.append(tr);
+  }
+  t.append(tb); box.append(t);
+}
+function renderPick() {
+  const box = $("pick"); box.replaceChildren();
+  $("picktools").classList.toggle("hidden", !library.length);
+  if (!library.length) {
+    const e = el("div", "empty"); e.append(el("div", null, "Your library is empty."));
+    const a = el("a", "btn", "Add documents"); a.href = "#documents"; a.style.marginTop = "8px"; e.append(a);
+    box.append(e); $("pickCount").textContent = ""; return;
+  }
+  for (const d of library) {
+    const ready = d.status === "ready";
+    const lab = el("label", ready ? "" : "off"); const cb = el("input"); cb.type = "checkbox";
+    cb.checked = ready && !unticked.has(d.id); cb.disabled = !ready;
+    cb.onchange = () => { cb.checked ? unticked.delete(d.id) : unticked.add(d.id); countPick(); };
+    const sub = ready ? [d.date || "no date", typeOf(d.file)].join(" · ") : (d.status === "error" ? "Could not be read" : "Still being prepared…");
+    lab.append(cb, el("span", null, d.title), el("span", "sub", sub)); box.append(lab);
+  }
+  countPick();
+}
+function chosenIds() { return library.filter((d) => d.status === "ready" && !unticked.has(d.id)).map((d) => d.id); }
+function countPick() { const n = chosenIds().length; $("pickCount").textContent = `${n} of ${library.length} chosen`; }
+$("pickAll").onclick = () => { unticked.clear(); renderPick(); };
+$("pickNone").onclick = () => { library.forEach((d) => unticked.add(d.id)); renderPick(); };
+
+async function addFiles(list) {
+  showErr("addErr", "");
   const problems = [];
-  if (skipped.length) problems.push("Skipped (this file type can't be read): " + skipped.join(", "));
-  if (big.length) problems.push(`Skipped (over ${MAX_MB} MB): ` + big.join(", "));
-  if (problems.length) showErr("setupErr", problems.join(" "));
-  renderDocs();
+  for (const f of list) {
+    if (!ANY_EXT.test(f.name)) { problems.push(`${f.name}: this file type can't be read.`); continue; }
+    if (f.size > MAX_MB * 1048576) { problems.push(`${f.name}: over ${MAX_MB} MB.`); continue; }
+    const isText = TEXT_EXT.test(f.name);
+    const text = isText ? await f.text() : null;
+    const body = { name: f.name, text, data: isText ? null : await toBase64(f) };
+    const known = library.find((d) => d.file.toLowerCase() === f.name.toLowerCase());
+    if (!known) body.date = guessDate(f.name, text);
+    try { await api("POST", "/api/library", body); } catch (e) { problems.push(e.message); }
+    loadLibrary();
+  }
+  if (problems.length) showErr("addErr", problems.join(" "));
 }
 const drop = $("drop");
 drop.onclick = () => $("files").click();
@@ -353,29 +486,31 @@ $("files").onchange = (e) => { addFiles([...e.target.files]); e.target.value = "
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); };
-$("example").onclick = async () => {
-  const ex = await (await fetch("/api/example")).json();
-  $("question").value = ex.question;
-  docs = ex.documents.map((d) => ({ ...d, date: d.date || "", replaces: d.replaces || [] }));
-  renderDocs(); showErr("setupErr", "");
-};
+async function addExample() {
+  try {
+    const ex = await api("POST", "/api/library/example");
+    if (!$("question").value.trim()) $("question").value = ex.question;
+    loadLibrary();
+  } catch (e) { showErr("addErr", e.message); showErr("setupErr", e.message); }
+}
+$("example").onclick = addExample;
 
 // ---------- running ----------
 function show(id) { for (const s of ["welcome", "running", "result"]) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); }
 $("run").onclick = async () => {
   showErr("setupErr", "");
+  const ids = chosenIds();
+  if (!library.length) { showErr("setupErr", "Your library is empty. Add documents on the Documents page first."); return; }
+  if (!ids.length) { showErr("setupErr", "Tick at least one document to check."); return; }
   const problem = await health();
   if (problem) { showErr("setupErr", problem); return; }
-  const body = { question: $("question").value, documents: docs.map((d) => ({ name: d.name, text: d.data ? null : d.text, data: d.data || null, date: d.date || null, replaces: d.replaces })), backend: backend() };
   $("run").disabled = true;
   try {
-    const r = await fetch("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = await r.json();
-    if (!r.ok) { showErr("setupErr", typeof data.detail === "string" ? data.detail : "Please check the question and documents."); $("run").disabled = false; return; }
+    const data = await api("POST", "/api/runs", { question: $("question").value, doc_ids: ids, backend: backend() });
     runId = data.id; showErr("runErr", ""); resetRunning(); show("running"); poll();
-  } catch { showErr("setupErr", "The page lost contact with the checker. Is it still running?"); $("run").disabled = false; }
+  } catch (e) { showErr("setupErr", e.message); $("run").disabled = false; }
 };
-const STEPS = [["reading", "Reading documents"], ["indexing", "Indexing"], ["checking", "Checking claims"], ["waiting", "Your decision"], ["done", "Report"]];
+const STEPS = [["reading", "Reading documents"], ["indexing", "Searching index"], ["checking", "Checking claims"], ["waiting", "Your decision"], ["done", "Report"]];
 function renderSteps(status) {
   const order = ["starting", "reading", "indexing", "checking", "waiting", "done"];
   $("steps").replaceChildren(...STEPS.map(([key, words]) => {
@@ -390,7 +525,7 @@ async function poll() {
   try { s = await (await fetch("/api/runs/" + runId)).json(); }
   catch { showErr("runErr", "Lost contact with the checker. Is it still running?"); timer = setTimeout(poll, 3000); return; }
   renderSteps(s.status);
-  $("runNote").textContent = `Running for ${s.elapsed} s. A few documents usually take about a minute.`;
+  $("runNote").textContent = `Running for ${s.elapsed} s.` + (s.reasoning ? ` Reasoning with ${s.reasoning}.` : "");
   const waiting = s.status === "waiting" && s.question;
   $("ask").classList.toggle("hidden", !waiting);
   if (waiting && $("ask").dataset.qid !== s.question.id) {
@@ -401,8 +536,8 @@ async function poll() {
       const b = el("button", "chip", c);
       b.onclick = async () => {
         [...box.children].forEach((x) => x.disabled = true);
-        const r = await fetch(`/api/runs/${runId}/answer`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice: c }) });
-        if (!r.ok) { showErr("runErr", (await r.json()).detail); [...box.children].forEach((x) => x.disabled = false); return; }
+        try { await api("POST", `/api/runs/${runId}/answer`, { choice: c }); }
+        catch (e) { showErr("runErr", e.message); [...box.children].forEach((x) => x.disabled = false); return; }
         $("ask").classList.add("hidden"); $("ask").dataset.qid = ""; poll();
       };
       box.append(b);
@@ -420,6 +555,27 @@ async function poll() {
 function resetRunning() { $("runTitle").innerHTML = '<span class="spin"></span>Checking your documents…'; showErr("runErr", ""); $("ask").dataset.qid = ""; $("ask").classList.add("hidden"); }
 $("stop").onclick = async () => { await fetch(`/api/runs/${runId}/cancel`, { method: "POST" }); poll(); };
 
+// ---------- past checks ----------
+async function loadRuns() {
+  const box = $("runs"); box.replaceChildren(el("div", "empty", "Loading…"));
+  let list = [];
+  try { list = await api("GET", "/api/runs"); } catch (e) { box.replaceChildren(el("div", "empty", e.message)); return; }
+  if (!list.length) { box.replaceChildren(el("div", "empty", "No checks yet.")); return; }
+  box.replaceChildren(...list.map((r) => {
+    const item = el("div", "runitem"); item.tabIndex = 0;
+    const left = el("div"); left.append(el("div", "qq", r.question), el("div", "when", `${r.when.replace("T", " ")} · ${r.documents} document${r.documents === 1 ? "" : "s"}`));
+    const answered = r.status === "answered";
+    const st = el("span", "status " + (!answered ? "neutral" : r.caveat ? "warn" : "ok"), !answered ? "Not enough evidence" : r.caveat ? "With a caveat" : "Answered");
+    item.append(left, st);
+    item.onclick = item.onkeydown = async (e) => {
+      if (e.type === "keydown" && e.key !== "Enter") return;
+      try { const s = await api("GET", "/api/runs/" + r.id); runId = r.id; location.hash = "#ask"; renderReport(s.report); $("question").value = r.question; }
+      catch (err) { alert(err.message); }
+    };
+    return item;
+  }));
+}
+
 // ---------- report ----------
 function renderReport(r) {
   show("result");
@@ -436,9 +592,8 @@ function renderReport(r) {
   const foot = el("div", "afoot");
   const md = el("a", "btn", "Download report (.md)"); md.href = `/api/runs/${runId}/report.md`; md.download = "";
   const js = el("a", "btn", "Download data (.json)"); js.href = `/api/runs/${runId}/report.json`; js.download = "";
-  const again = el("button", "btn primary", "Change and run again"); again.onclick = () => { show("welcome"); $("question").focus(); };
-  const fresh = el("button", "btn", "New check"); fresh.onclick = () => { docs = []; renderDocs(); $("question").value = ""; show("welcome"); };
-  foot.append(again, fresh, md, js); a.append(foot);
+  const again = el("button", "btn primary", "Ask another question"); again.onclick = () => { $("question").value = ""; show("welcome"); $("question").focus(); };
+  foot.append(again, md, js); a.append(foot);
 
   filters = new Set();
   const chips = $("chips"); chips.replaceChildren();
@@ -487,7 +642,7 @@ function drawClaims(r) {
     return card;
   }));
 }
-health(); setInterval(health, 15000);
+route(); health(); setInterval(health, 15000);
 </script>
 </body>
 </html>
