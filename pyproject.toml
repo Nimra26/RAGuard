@@ -1,5 +1,5 @@
 [project]
-name = "claim-verifier"
+name = "raguard"
 version = "0.1.0"
 description = "LangGraph agent that checks the factual claims in a set of documents against each other and writes an evidence-backed report."
 requires-python = ">=3.12"

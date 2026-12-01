@@ -208,7 +208,7 @@ class ClaudeCodeReasoner(ClaudeReasoner):
         self.command = command
         self.timeout = timeout
         self._slots = asyncio.Semaphore(max_parallel)
-        self._cwd = tempfile.mkdtemp(prefix="claim-verifier-")  # empty folder: no project files are read
+        self._cwd = tempfile.mkdtemp(prefix="raguard-")  # empty folder: no project files are read
 
     async def _call(self, schema: type[BaseModel], system: str, user: str):
         args = [

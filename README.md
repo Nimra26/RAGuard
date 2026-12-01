@@ -1,4 +1,6 @@
-# Claim Verifier
+# RAGuard
+
+*A guard layer for RAG: it checks the answer against the documents before anyone trusts it.*
 
 **Give it a question and a pile of documents on the same topic. It tells you what the documents actually support,
 what is outdated, where they disagree, and when there is simply not enough evidence to answer — with the passage
@@ -6,9 +8,12 @@ behind every verdict.**
 
 AI answers sound convincing even when the information behind them is incomplete, outdated, contradictory, or not
 supported at all. Searching documents (RAG) finds passages, but finding a passage does not make the answer right.
-The Claim Verifier checks the documents against each other before anyone trusts the answer.
+RAGuard checks the documents against each other before anyone trusts the answer.
 
-**See it working:** [1 min 40 s demo video](docs/demo/claim-verifier-demo.mp4) (what it shows and how to
+(Formerly *Claim Verifier*. The Docker containers `claim-verifier-db` / `claim-verifier-ollama` and the data folder
+`~/.claim-verifier/` keep their names, so existing setups and libraries keep working.)
+
+**See it working:** [1 min 40 s demo video](docs/demo/raguard-demo.mp4) (what it shows and how to
 re-record it: [docs/demo](docs/demo/README.md)).
 
 - [What it does](#what-it-does)
@@ -487,7 +492,7 @@ Full design and decisions: [docs/design.md](docs/design.md). Build plan: [docs/p
 ## Project layout and credits
 
 ```
-verifier/            the Claim Verifier
+verifier/            RAGuard
   __main__.py        command line: python -m verifier run <folder>
   web.py             browser page: python -m verifier.web
   webui/index.html   the page itself, in the Ask the Workspace look (no outside scripts; works offline)

@@ -1,4 +1,4 @@
-"""The claim-verifier LangGraph graph.
+"""The RAGuard LangGraph graph.
 
 doc_facts -> extract (one per document, Send) -> group -> verify (one per claim, Send)
 -> label <-> ask_person (interrupt) -> report.

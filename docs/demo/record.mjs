@@ -1,4 +1,4 @@
-// Records a walkthrough of the Claim Verifier page (headless Chrome over the DevTools protocol, no extra packages).
+// Records a walkthrough of the RAGuard page (headless Chrome over the DevTools protocol, no extra packages).
 // Frames go to OUT/frames; OUT/frames.txt is an ffmpeg concat list with each frame's on-screen duration.
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -105,7 +105,7 @@ const rowOf = (title) => `[...document.querySelectorAll("#lib tbody tr")].find(r
 // ================= the walkthrough =================
 await send("Page.navigate", { url: URL + "#documents" }); await sleep(3000);
 await js(OVERLAY); await js(`document.fonts.ready`);
-await card("Claim Verifier", "Check your documents before you trust the answer.", "R&D prototype · built on Ask the Workspace's search");
+await card("RAGuard", "A guard layer for RAG: check your documents before you trust the answer.", "R&D prototype · built on Ask the Workspace's search");
 recording = true; const rec = recorder();
 await sleep(4200);
 await hideCard(); await sleep(800);
@@ -205,7 +205,7 @@ await click(`document.querySelector('a.hbtn[data-view="history"]')`);
 await caption("Every check is saved. Open any of them again later.", "5");
 await sleep(3500);
 await caption("");
-await card("Claim Verifier", "Add documents once. Ask anything. Know what to trust.", "Private: runs on our own server · PDF, Word, Excel, PowerPoint · github.com/Nimra26/claim-verifier");
+await card("RAGuard", "Add documents once. Ask anything. Know what to trust.", "Private: runs on our own server · PDF, Word, Excel, PowerPoint · github.com/Nimra26/claim-verifier");
 await sleep(5000);
 
 recording = false; await rec;

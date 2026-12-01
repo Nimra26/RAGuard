@@ -38,7 +38,7 @@ def wait_for(client, run_id, statuses, timeout=20):
 
 
 def test_page_and_example(client):
-    assert "Claim Verifier" in client.get("/").text
+    assert "RAGuard" in client.get("/").text
     for path in ("/static/css/app_theme.css", "/static/fonts/fonts.css", "/static/img/taleemabad-wordmark.png",
                  "/static/fonts/poppins-400-latin.woff2", "/static/favicon.svg"):
         assert client.get(path).status_code == 200, path

@@ -1,4 +1,4 @@
-"""Local web page for the Claim Verifier.
+"""Local web page for RAGuard.
 
 Usage: uv run python -m verifier.web            (then open http://127.0.0.1:8765)
 
@@ -230,7 +230,7 @@ def _health(settings: VerifierSettings) -> dict:
 
 def create_app(*, reasoner_factory=None, store_factory=None) -> FastAPI:
     """`reasoner_factory` / `store_factory` are for tests; by default the real Claude and database are used."""
-    app = FastAPI(title="Claim Verifier", docs_url=None, redoc_url=None)
+    app = FastAPI(title="RAGuard", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     runs: dict[str, RunState] = {}
     library = Library()
@@ -528,12 +528,12 @@ def create_app(*, reasoner_factory=None, store_factory=None) -> FastAPI:
 def main() -> None:
     import uvicorn
 
-    parser = argparse.ArgumentParser(prog="verifier.web", description="Open the Claim Verifier in your browser.")
+    parser = argparse.ArgumentParser(prog="verifier.web", description="Open RAGuard in your browser.")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
     args = parser.parse_args()
     url = f"http://127.0.0.1:{args.port}"
-    print(f"Claim Verifier is open at {url}  (Ctrl+C to stop)")
+    print(f"RAGuard is open at {url}  (Ctrl+C to stop)")
     if not args.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning")

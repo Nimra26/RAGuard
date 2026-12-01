@@ -39,7 +39,7 @@ def _convert(name: str, data: bytes, target: str) -> bytes:
     if exe is None:
         raise DocumentError(f"{name}: this format needs LibreOffice to read it. Install LibreOffice, or save the file "
                             f"as .{target} (or PDF) and add that instead.")
-    with tempfile.TemporaryDirectory(prefix="claim-verifier-convert-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="raguard-convert-") as tmp:
         tmpdir = Path(tmp)
         src = tmpdir / ("input" + Path(name).suffix.lower())
         src.write_bytes(data)
