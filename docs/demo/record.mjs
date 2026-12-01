@@ -205,7 +205,7 @@ await click(`document.querySelector('a.hbtn[data-view="history"]')`);
 await caption("Every check is saved. Open any of them again later.", "5");
 await sleep(3500);
 await caption("");
-await card("RAGuard", "Add documents once. Ask anything. Know what to trust.", "Private: runs on our own server · PDF, Word, Excel, PowerPoint · github.com/Nimra26/claim-verifier");
+await card("RAGuard", "Add documents once. Ask anything. Know what to trust.", "Private: runs on our own server · PDF, Word, Excel, PowerPoint · github.com/Nimra26/RAGuard");
 await sleep(5000);
 
 recording = false; await rec;

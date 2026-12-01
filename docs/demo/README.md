@@ -1,6 +1,6 @@
 # Demo video
 
-[`raguard-demo.mp4`](raguard-demo.mp4) — 1 min 40 s, 1280×720. Recorded from the real app on
+[`raguard-demo.mp4`](raguard-demo.mp4) — 1 min 37 s, 1280×720. Recorded from the real app on
 1 Dec 2026, with the reasoning on our own Ollama server (qwen3.8:27b on Spark); nothing in it is mocked. The waiting
 while claims are checked (about 3 minutes) is sped up, and the caption says so.
 

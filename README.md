@@ -13,7 +13,7 @@ RAGuard checks the documents against each other before anyone trusts the answer.
 (Formerly *Claim Verifier*. The Docker containers `claim-verifier-db` / `claim-verifier-ollama` and the data folder
 `~/.claim-verifier/` keep their names, so existing setups and libraries keep working.)
 
-**See it working:** [1 min 40 s demo video](docs/demo/raguard-demo.mp4) (what it shows and how to
+**See it working:** [1 min 37 s demo video](docs/demo/raguard-demo.mp4) (what it shows and how to
 re-record it: [docs/demo](docs/demo/README.md)).
 
 - [What it does](#what-it-does)
@@ -159,8 +159,8 @@ Cost and time, measured on 5 short documents: about **1 minute** per run, about 
 ## Setup (once per machine)
 
 ```bash
-git clone git@github.com:Nimra26/claim-verifier.git
-cd claim-verifier
+git clone git@github.com:Nimra26/RAGuard.git
+cd RAGuard
 uv sync                                   # installs Python packages into .venv
 ```
 
