@@ -8,6 +8,9 @@ AI answers sound convincing even when the information behind them is incomplete,
 supported at all. Searching documents (RAG) finds passages, but finding a passage does not make the answer right.
 The Claim Verifier checks the documents against each other before anyone trusts the answer.
 
+**See it working:** [1 min 40 s demo video](docs/demo/claim-verifier-demo.mp4) (what it shows and how to
+re-record it: [docs/demo](docs/demo/README.md)).
+
 - [What it does](#what-it-does)
 - [Where you can use it](#where-you-can-use-it)
 - [Where you should not use it](#where-you-should-not-use-it)
